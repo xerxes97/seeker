@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Job Detector",
+  "version": "1.0.0",
+  "description": "Detects job offers in LinkedIn feed",
+  "permissions": [],
+  "host_permissions": [
+    "https://*.linkedin.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.linkedin.com/feed/*",
+        "https://*.linkedin.com/jobs/*"
+      ],
+      "js": [
+        "contentScript.js",
+        "extractor.js",
+        "filter.js",
+        "api.js",
+        "ui.js"
+      ],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
