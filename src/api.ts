@@ -1,62 +1,48 @@
-export interface ApiPostPayload {
+export interface CreatePostDto {
   postId: string;
   text: string;
-  images: string[];
+  images?: string[];
 }
 
-export interface JobOfferData {
-  position?: string;
-  company?: string;
-  skills?: string[];
-  location?: string;
+export interface JobExtractionResult {
+  postId: string;
+  is_job: boolean;
+  position: string | null;
+  company: string | null;
+  location: string | null;
+  modality: string | null;
+  seniority: string | null;
+  salary: {
+    min: number | null;
+    max: number | null;
+    currency: string | null;
+    period: string | null;
+  } | null;
+  technologies: string[];
 }
 
-export interface ApiResponse {
-  isJobOffer: boolean;
-  confidence: number;
-  data?: JobOfferData;
-  score?: number;
-  missingSkills?: string[];
-}
-
-export const API_BASE_URL = 'http://localhost:3000';
-
-export const sendPostToAPI = async (postData: ApiPostPayload): Promise<ApiResponse | null> => {
+export const sendPostsToAPI = async (posts: CreatePostDto[]): Promise<JobExtractionResult[] | null> => {
   try {
-    console.log(({
-        postId: postData.postId,
-        text: postData.text,
-        images: postData.images
-      }))
-    // const response = await fetch(`${API_BASE_URL}/posts`, {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json'
-    //   },
-    //   body: JSON.stringify({
-    //     postId: postData.postId,
-    //     text: postData.text,
-    //     images: postData.images
-    //   })
-    // });
+    console.log('[JobDetector] Sending posts via background:', posts);
 
-    // if (!response.ok) {
-    //   throw new Error(`API error: ${response.status}`);
-    // }
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage(
+        { type: 'SEND_POSTS', posts },
+        (response) => {
+          if (chrome.runtime.lastError) {
+            console.error('[JobDetector] Runtime error:', chrome.runtime.lastError);
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
+          }
 
-    // return await response.json();
-    return {
-      isJobOffer: true,
-      confidence: 0.8,
-      data: {
-        position: 'Detected Position',
-        company: 'Company',
-        location: 'Remote',
-        skills: ['JavaScript', 'TypeScript']
-      },
-      score: 0.75,
-      missingSkills: ['React', 'Node.js']
-    };
+          if (response?.success) {
+            resolve(response.data);
+          } else {
+            reject(new Error(response?.error || 'Unknown error'));
+          }
+        }
+      );
+    });
   } catch (error) {
     console.error('[JobDetector] API request failed:', error);
     return null;

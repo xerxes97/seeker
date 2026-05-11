@@ -12,12 +12,14 @@ const files = [
   'extractor.ts',
   'api.ts',
   'ui.ts',
-  'contentScript.ts'
+  'contentScript.ts',
+  'popup.tsx'
 ];
 
 const assets = [
   { src: 'styles.css', dest: 'styles.css' },
-  { src: 'manifest.json', dest: 'manifest.json' }
+  { src: 'manifest.json', dest: 'manifest.json' },
+  { src: 'popup.html', dest: 'popup.html' }
 ];
 
 const ensureDir = (dir) => {
@@ -52,8 +54,9 @@ const build = async () => {
   console.log('Building extension...');
 
   for (const file of files) {
-    const outfile = file.replace('.ts', '.js');
+    const outfile = file.replace(/\.tsx?$/, '.js');
 
+    const isPopup = file === 'popup.tsx';
     await esbuild.build({
       entryPoints: [path.join(SRC_DIR, file)],
       bundle: true,
@@ -63,6 +66,8 @@ const build = async () => {
       target: 'chrome90',
       minify: false,
       sourcemap: false,
+      jsx: isPopup ? 'automatic' : undefined,
+      loader: isPopup ? { '.tsx': 'tsx' } : undefined,
     });
     console.log(`✓ ${outfile}`);
   }

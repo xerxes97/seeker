@@ -3,9 +3,10 @@
   "name": "Job Detector",
   "version": "1.0.0",
   "description": "Detects job offers in LinkedIn feed",
-  "permissions": [],
+  "permissions": ["activeTab"],
   "host_permissions": [
-    "https://*.linkedin.com/*"
+    "https://*.linkedin.com/*",
+    "http://localhost:3001/*"
   ],
   "content_scripts": [
     {
@@ -14,10 +15,7 @@
         "https://*.linkedin.com/jobs/*"
       ],
       "js": [
-        "contentScript.js",
-        "extractor.js",
-        "filter.js",
-        "api.js"
+        "contentScript.js"
       ],
       "css": ["styles.css"],
       "run_at": "document_idle"
@@ -25,5 +23,13 @@
   ],
   "background": {
     "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.svg",
+      "48": "icons/icon48.svg",
+      "128": "icons/icon128.svg"
+    }
   }
 }

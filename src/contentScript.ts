@@ -1,25 +1,27 @@
 import { detectPostContainers, extractText, extractImages } from './extractor';
-import { filterPosts, extractKeywords } from './filter';
-import { sendPostToAPI, type ApiResponse, type ApiPostPayload } from './api';
-import { showOverlay, highlightPost, clearAllOverlays } from './ui';
+import { filterPosts } from './filter';
+import { sendPostsToAPI, type CreatePostDto, type JobExtractionResult } from './api';
+import { showOverlay, highlightJobPost, highlightNonJobPost, highlightPendingPost, removeHighlight, clearAllOverlays } from './ui';
 
 interface Config {
   debounceDelay: number;
   scanInterval: number;
-  retryDelay: number;
+  batchDelay: number;
 }
 
 const CONFIG: Config = {
   debounceDelay: 500,
   scanInterval: 3000,
-  retryDelay: 5000
+  batchDelay: 1000
 };
 
 const processedPosts = new Set<string>();
 const pendingPosts = new Set<string>();
 const observerCallbacks: MutationObserver[] = [];
+const postBatch: { postId: string; domNode: HTMLElement; data: CreatePostDto }[] = [];
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let batchTimer: ReturnType<typeof setTimeout> | null = null;
 let isInitialized = false;
 
 const init = async (): Promise<void> => {
@@ -43,7 +45,6 @@ const scanPosts = (): void => {
 
   posts.forEach(({ postId, domNode }) => {
     if (processedPosts.has(postId) || pendingPosts.has(postId)) {
-      console.log('[JobDetector] Already processed:', postId);
       return;
     }
 
@@ -56,51 +57,81 @@ const scanPosts = (): void => {
       return;
     }
 
-    const keywords = extractKeywords(text);
-    console.log('[JobDetector] Keywords found:', keywords);
+    const images: string[] = [];
+    const postData: CreatePostDto = { postId, text, images };
 
-    processPost(postId, domNode, text, keywords);
+    postBatch.push({ postId, domNode, data: postData });
+    pendingPosts.add(postId);
+    highlightPendingPost(domNode);
   });
+
+  if (postBatch.length > 0) {
+    scheduleBatchSend();
+  }
 };
 
-const processPost = async (postId: string, domNode: HTMLElement, text: string, keywords: string[]): Promise<void> => {
-  pendingPosts.add(postId);
-
-  // const images = extractImages(domNode);
-  // TODO: Implement image extraction - retrieve all the images like the profile pictures
-  const images: string[] = [];
-  const postData: ApiPostPayload = { postId, text, images };
-  console.log('[JobDetector] Sending to API:', postData);
-
-  const result = await sendPostToAPI(postData);
-
-  if (result?.isJobOffer) {
-    processedPosts.add(postId);
-    highlightPost(domNode);
-    showOverlay(postId, domNode, result);
-    console.log('[JobDetector] Job offer detected:', postId, result.data?.position);
-  } else {
-    processedPosts.add(postId);
+const scheduleBatchSend = (): void => {
+  if (batchTimer) {
+    clearTimeout(batchTimer);
   }
-    const mockResult: ApiResponse = {
-      isJobOffer: true,
-      confidence: 0.8,
-      score: 0.75,
-      data: {
-        position: 'Detected Position',
-        company: 'Company',
-        location: 'Remote',
-        skills: []
-      },
-      missingSkills: ['Skills to acquire']
-    };
+
+  batchTimer = setTimeout(() => {
+    sendBatchToAPI();
+  }, CONFIG.batchDelay);
+};
+
+const sendBatchToAPI = async (): Promise<void> => {
+  if (postBatch.length === 0) return;
+
+  const batchToSend = [...postBatch];
+  postBatch.length = 0;
+
+  const postsData = batchToSend.map(item => item.data);
+  console.log('[JobDetector] Sending batch to API:', postsData);
+
+  const results = await sendPostsToAPI(postsData);
+
+  if (!results) {
+    console.error('[JobDetector] API request failed');
+    batchToSend.forEach(({ postId, domNode }) => {
+      removeHighlight(domNode);
+      pendingPosts.delete(postId);
+    });
+    return;
+  }
+
+  const resultMap = new Map<string, JobExtractionResult>();
+  results.forEach(result => {
+    resultMap.set(result.postId, result);
+  });
+
+  batchToSend.forEach(({ postId, domNode }) => {
+    const result = resultMap.get(postId);
+
+    if (result) {
+      removeHighlight(domNode);
+
+      if (result.is_job === true) {
+        highlightJobPost(domNode);
+        showOverlay(postId, domNode, result);
+        console.log('[JobDetector] Job detected:', postId, result.position);
+      } else {
+        console.log('[JobDetector] Not a job:', postId);
+      }
+
+      chrome.runtime.sendMessage({
+        type: 'POST_RESULT',
+        result: {
+          postId: result.postId,
+          is_job: result.is_job,
+          position: result.position
+        }
+      });
+    }
 
     processedPosts.add(postId);
-    highlightPost(domNode);
-    showOverlay(postId, domNode, mockResult);
-    console.log('[JobDetector] Local mode - job detected:', postId);
-
-  pendingPosts.delete(postId);
+    pendingPosts.delete(postId);
+  });
 };
 
 const setupMutationObserver = (): void => {
@@ -130,6 +161,7 @@ const setupMutationObserver = (): void => {
   globalThis.addEventListener('job-detector-reset', () => {
     processedPosts.clear();
     pendingPosts.clear();
+    postBatch.length = 0;
     clearAllOverlays();
     scanPosts();
   });
@@ -141,6 +173,7 @@ const cleanup = (): void => {
   clearAllOverlays();
   processedPosts.clear();
   pendingPosts.clear();
+  postBatch.length = 0;
 };
 
 if (document.readyState === 'loading') {
@@ -150,3 +183,18 @@ if (document.readyState === 'loading') {
 }
 
 window.addEventListener('beforeunload', cleanup);
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'SCROLL_TO_POST') {
+    const { postId } = message;
+    const postElement = document.querySelector(`[data-post-id="${postId}"], [id*="${postId}"]`);
+
+    if (postElement) {
+      postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (postElement as HTMLElement).style.outline = '3px solid #4f46e5';
+      setTimeout(() => {
+        (postElement as HTMLElement).style.outline = '';
+      }, 2000);
+    }
+  }
+});
