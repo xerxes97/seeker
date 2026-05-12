@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import PendingBar from './components/PendingBar';
 import LoginForm from './components/LoginForm';
 import ResultsList from './components/ResultsList';
+import type { UserInfo } from './interfaces';
 
 interface PostResult {
   postId: string;
@@ -14,13 +15,13 @@ const App = () => {
   const [results, setResults] = useState<PostResult[]>([]);
   const [showLogin, setShowLogin] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
-  const [userEmail, setUserEmail] = useState('');
+  const [userInfo, setUserInfo] = useState<UserInfo | undefined>(undefined);
 
   useEffect(() => {
-    chrome.storage.local.get(['loggedIn', 'userEmail'], (data) => {
-      if (data.loggedIn) {
+    chrome.storage.local.get(['loggedIn', 'userInfo', 'token'], (data) => {
+      if (data) {
         setLoggedIn(true);
-        setUserEmail(data.userEmail);
+        setUserInfo(data.userInfo as UserInfo);
       }
     });
 
@@ -46,12 +47,10 @@ const App = () => {
     });
   }, []);
 
-  const handleLogin = (email: string) => {
-    chrome.storage.local.set({ loggedIn: true, userEmail: email }, () => {
-      setLoggedIn(true);
-      setUserEmail(email);
-      setShowLogin(false);
-    });
+  const handleLogin = (info: UserInfo) => {
+    setLoggedIn(true);
+    setUserInfo(info);
+    setShowLogin(false);
   };
 
   const scrollToPost = (postId: string) => {
@@ -67,7 +66,7 @@ const App = () => {
       <PendingBar
         count={pendingCount}
         loggedIn={loggedIn}
-        userEmail={userEmail}
+        userInfo={userInfo}
         onToggleLogin={() => setShowLogin(!showLogin)}
       />
       {showLogin && <LoginForm onLogin={handleLogin} />}

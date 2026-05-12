@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Detector</title>
+  <style>
+    body {
+      width: 320px;
+      min-height: 200px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      margin: 0;
+    }
+
+    #pending {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f59e0b;
+      margin-bottom: 12px;
+      padding: 8px;
+      background: rgba(245, 158, 11, 0.1);
+      border-radius: 6px;
+      border-left: 3px solid #f59e0b;
+    }
+
+    #results {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .post-item {
+      padding: 10px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      border-left: 3px solid #4f46e5;
+    }
+
+    .post-item.no-job {
+      border-left-color: #6b7280;
+      opacity: 0.7;
+    }
+
+    .post-position {
+      display: block;
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+    }
+
+    .post-status {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .post-item.job .post-status {
+      color: #34d399;
+    }
+
+    .login-toggle {
+      font-size: 11px;
+      color: #818cf8;
+      cursor: pointer;
+      float: right;
+      margin-top: -24px;
+      user-select: none;
+    }
+
+    .login-toggle:hover {
+      color: #a5b4fc;
+    }
+
+    #login-form {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border: 1px solid #374151;
+    }
+
+    #login-form.visible {
+      display: block;
+    }
+
+    #login-form input {
+      width: 100%;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 12px;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    #login-form input:focus {
+      border-color: #4f46e5;
+    }
+
+    #login-form button {
+      width: 100%;
+      padding: 6px;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #login-form button:hover {
+      opacity: 0.9;
+    }
+
+    #login-form .error {
+      color: #ef4444;
+      font-size: 10px;
+      margin-top: 4px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

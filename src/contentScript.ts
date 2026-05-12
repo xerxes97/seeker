@@ -1,6 +1,6 @@
 import { detectPostContainers, extractText, extractImages } from './extractor';
 import { filterPosts } from './filter';
-import { sendPostsToAPI, type CreatePostDto, type JobExtractionResult } from './api';
+import type { CreatePostDto, JobExtractionResult } from './interfaces';
 import { showOverlay, highlightJobPost, highlightNonJobPost, highlightPendingPost, removeHighlight, clearAllOverlays } from './ui';
 
 interface Config {
@@ -89,7 +89,7 @@ const sendBatchToAPI = async (): Promise<void> => {
   const postsData = batchToSend.map(item => item.data);
   console.log('[JobDetector] Sending batch to API:', postsData);
 
-  const results = await sendPostsToAPI(postsData);
+  const results = await sendPosts(postsData);
 
   if (!results) {
     console.error('[JobDetector] API request failed');
@@ -164,6 +164,25 @@ const setupMutationObserver = (): void => {
     postBatch.length = 0;
     clearAllOverlays();
     scanPosts();
+  });
+};
+
+const sendPosts = (posts: CreatePostDto[]): Promise<JobExtractionResult[]> => {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage(
+      { type: 'SEND_POSTS', posts },
+      (response) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
+        if (response?.success) {
+          resolve(response.data);
+        } else {
+          reject(new Error(response?.error || 'Unknown error'));
+        }
+      }
+    );
   });
 };
 

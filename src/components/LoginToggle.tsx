@@ -1,12 +1,14 @@
+import type { UserInfo } from '../interfaces';
+
 interface LoginToggleProps {
   loggedIn: boolean;
-  userEmail?: string;
+  userInfo?: UserInfo;
   onToggle: () => void;
 }
 
-const LoginToggle = ({ loggedIn, userEmail, onToggle }: LoginToggleProps) => (
+const LoginToggle = ({ loggedIn, userInfo, onToggle }: LoginToggleProps) => (
   <span className="login-toggle" onClick={onToggle}>
-    {loggedIn ? `👤 ${userEmail}` : '🔑 Login'}
+    {loggedIn ? `👤 ${userInfo?.name ?? ''}` : '🔑 Login'}
   </span>
 );
 

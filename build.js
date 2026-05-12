@@ -10,7 +10,6 @@ const files = [
   'background.ts',
   'filter.ts',
   'extractor.ts',
-  'api.ts',
   'ui.ts',
   'contentScript.ts',
   'popup.tsx'
@@ -64,10 +63,11 @@ const build = async () => {
       format: 'iife',
       platform: 'browser',
       target: 'chrome90',
-      minify: false,
+      minify: true,
       sourcemap: false,
       jsx: isPopup ? 'automatic' : undefined,
       loader: isPopup ? { '.tsx': 'tsx' } : undefined,
+      define: isPopup ? { 'process.env.NODE_ENV': '"production"' } : undefined,
     });
     console.log(`✓ ${outfile}`);
   }

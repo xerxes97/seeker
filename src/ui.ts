@@ -1,4 +1,4 @@
-import type { JobExtractionResult } from './api';
+import type { JobExtractionResult } from './interfaces';
 
 interface OverlayMap {
   [postId: string]: HTMLElement;

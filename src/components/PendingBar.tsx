@@ -1,18 +1,19 @@
 import LoginToggle from './LoginToggle';
+import type { UserInfo } from '../interfaces';
 
 interface PendingBarProps {
   count: number;
   loggedIn: boolean;
-  userEmail?: string;
+  userInfo?: UserInfo;
   onToggleLogin: () => void;
 }
 
-const PendingBar = ({ count, loggedIn, userEmail, onToggleLogin }: PendingBarProps) => (
+const PendingBar = ({ count, loggedIn, userInfo, onToggleLogin }: PendingBarProps) => (
   <div id="pending">
     Evaluando {count} posts
     <LoginToggle
       loggedIn={loggedIn}
-      userEmail={userEmail}
+      userInfo={userInfo}
       onToggle={onToggleLogin}
     />
   </div>

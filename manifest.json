@@ -3,7 +3,7 @@
   "name": "Job Detector",
   "version": "1.0.0",
   "description": "Detects job offers in LinkedIn feed",
-  "permissions": ["activeTab"],
+  "permissions": ["activeTab", "storage"],
   "host_permissions": [
     "https://*.linkedin.com/*",
     "http://localhost:3001/*"
