@@ -124,7 +124,8 @@ const sendBatchToAPI = async (): Promise<void> => {
         result: {
           postId: result.postId,
           is_job: result.is_job,
-          position: result.position
+          position: result.position,
+          score: result.score
         }
       });
     }
@@ -178,7 +179,9 @@ const sendPosts = (posts: CreatePostDto[]): Promise<JobExtractionResult[]> => {
         }
         if (response?.success) {
           resolve(response.data);
+          console.log("Response received:", response);
         } else {
+          console.log("Response failed:", response);
           reject(new Error(response?.error || 'Unknown error'));
         }
       }

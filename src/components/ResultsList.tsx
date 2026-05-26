@@ -1,13 +1,8 @@
 import PostItem from './PostItem';
-
-interface PostResult {
-  postId: string;
-  position: string | null;
-  is_job: boolean;
-}
+import type { JobExtractionResult } from '../interfaces';
 
 interface ResultsListProps {
-  results: PostResult[];
+  results: JobExtractionResult[];
   onSelect: (postId: string) => void;
 }
 
@@ -19,6 +14,7 @@ const ResultsList = ({ results, onSelect }: ResultsListProps) => (
         postId={r.postId}
         position={r.position}
         onClick={onSelect}
+        score={r.score}
       />
     ))}
   </div>

@@ -2,23 +2,18 @@ import { useState, useEffect } from 'react';
 import PendingBar from './components/PendingBar';
 import LoginForm from './components/LoginForm';
 import ResultsList from './components/ResultsList';
-import type { UserInfo } from './interfaces';
-
-interface PostResult {
-  postId: string;
-  position: string | null;
-  is_job: boolean;
-}
+import type { UserInfo, JobExtractionResult } from './interfaces';
 
 const App = () => {
   const [pendingCount, setPendingCount] = useState(0);
-  const [results, setResults] = useState<PostResult[]>([]);
+  const [results, setResults] = useState<JobExtractionResult[]>([]);
   const [showLogin, setShowLogin] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [userInfo, setUserInfo] = useState<UserInfo | undefined>(undefined);
 
   useEffect(() => {
     chrome.storage.local.get(['loggedIn', 'userInfo', 'token'], (data) => {
+      console.log("Data received: ", data);
       if (data) {
         setLoggedIn(true);
         setUserInfo(data.userInfo as UserInfo);
@@ -42,7 +37,7 @@ const App = () => {
         setPendingCount(response.pendingCount);
       }
       if (response?.results) {
-        setResults(response.results.filter((r: PostResult) => r.is_job).reverse());
+        setResults(response.results.filter((r: JobExtractionResult) => r.is_job).reverse());
       }
     });
   }, []);
@@ -67,7 +62,7 @@ const App = () => {
         count={pendingCount}
         loggedIn={loggedIn}
         userInfo={userInfo}
-        onToggleLogin={() => setShowLogin(!showLogin)}
+        onToggleLogin={() => setShowLogin(userInfo ? false : !showLogin)}
       />
       {showLogin && <LoginForm onLogin={handleLogin} />}
       <ResultsList results={results} onSelect={scrollToPost} />

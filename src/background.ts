@@ -11,7 +11,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "LOGIN") {
-    login({ username: message.username, password: message.password })
+    console.log("Login message received:", message);
+    login({ email: message.email, password: message.password })
       .then(response => sendResponse(response))
       .catch(error => sendResponse({ success: false, error: error.message }));
     return true;

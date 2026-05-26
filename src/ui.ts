@@ -22,9 +22,7 @@ export const createOverlay = (postId: string, data: JobExtractionResult): HTMLEl
   const location = data.location || '';
   const modality = data.modality || '';
   const technologies = data.technologies || [];
-
-  // Score quemado - se integrará con la API más adelante
-  const score = 75;
+  const score = data.score || 75;
 
   const techHtml = technologies.length > 0
     ? `<div class="job-detector-tech">${technologies.slice(0, 5).join(', ')}</div>`
@@ -54,7 +52,7 @@ export const createOverlay = (postId: string, data: JobExtractionResult): HTMLEl
     </div>
   `;
 
-  const expandBtn = overlay.querySelector('.job-detector-expand-btn');
+  const expandBtn = overlay?.querySelector('.job-detector-expand-btn');
   if (expandBtn) {
     expandBtn.addEventListener('click', (e) => {
       e.stopPropagation();

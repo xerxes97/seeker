@@ -1,17 +1,19 @@
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useState } from 'react';
 import type { UserInfo } from '../interfaces';
 
 interface LoginFormProps {
   onLogin: (userInfo: UserInfo) => void;
 }
 
-const sendLoginMessage = (username: string, password: string): Promise<{ success: boolean; userInfo?: UserInfo; error?: string }> => {
+const sendLoginMessage = (email: string, password: string): Promise<{ success: boolean; userInfo?: UserInfo; error?: string }> => {
+  console.log("Sending login message:", { email, password });
   return new Promise((resolve) => {
     chrome.runtime.sendMessage(
-      { type: 'LOGIN', username, password },
+      { type: 'LOGIN', email, password },
       (response) => {
+        console.log("Response received L:", response);
         if (chrome.runtime.lastError) {
+          console.log("Error received L:", chrome.runtime.lastError);
           resolve({ success: false, error: chrome.runtime.lastError.message });
           return;
         }
@@ -21,43 +23,50 @@ const sendLoginMessage = (username: string, password: string): Promise<{ success
   });
 };
 
-const LoginForm = ({ onLogin }: LoginFormProps) => {
-  const [state, formAction] = useActionState(
-    async (_prev: { error: string | null }, formData: FormData) => {
-      const username = formData.get('username') as string;
-      const password = formData.get('password') as string;
+const LoginForm = ({onLogin}: LoginFormProps) => {
 
-      if (!username || !password) {
-        return { error: 'Credenciales inválidas' };
-      }
+  const [loading, setLoading] = useState(false);
 
-      const response = await sendLoginMessage(username, password);
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  console.log("Calling sendLoginMessage Response...", event.target);
+  event.preventDefault();
+  setLoading(true);
+  const infoFrom = event.target as HTMLFormElement;
+  const email = infoFrom.email.value;
+  const password = infoFrom.password.value;
 
-      if (!response.success) {
-        return { error: response.error || 'Error de autenticación' };
-      }
+  if (!email || !password) {
+    return { error: 'Credenciales inválidas' };
+  }
 
-      onLogin(response.userInfo!);
-      return { error: null };
-    },
-    { error: null }
-  );
+  console.log("Calling sendLoginMessage Response...");
+  const response = await sendLoginMessage(email, password);
+  console.log("Response received: LLL", response);
+
+  if (!response.success) {
+    console.log("Error received: LLL", response.error);
+    setLoading(false);
+    return { error: response.error || 'Error de autenticación' };
+  }
+  
+  //TODO: userInfo should be validated - always comes from backend
+  onLogin(response.userInfo!);
+  setLoading(false);
+}
 
   return (
-    <form action={formAction} id="login-form" className="visible">
-      <input type="text" name="username" placeholder="Usuario" required />
+    <form onSubmit={onSubmit} id="login-form" className="visible">
+      <input type="email" name="email" placeholder="juan123@gmail.com" required />
       <input type="password" name="password" placeholder="Contraseña" required />
-      <SubmitButton />
-      {state.error && <div className="error">{state.error}</div>}
+      <SubmitButton loading={loading} />
     </form>
   );
 };
 
-const SubmitButton = () => {
-  const { pending } = useFormStatus();
+const SubmitButton = ({loading}: {loading: boolean}) => {
   return (
-    <button type="submit" disabled={pending}>
-      {pending ? 'Ingresando...' : 'Login'}
+    <button type="submit" disabled={loading}>
+      {loading ? 'Loading...' : 'Login'}
     </button>
   );
 };

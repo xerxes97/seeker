@@ -21,4 +21,5 @@ export interface JobExtractionResult {
   seniority: string | null;
   salary: JobSalary | null;
   technologies: string[];
+  score: number;
 }
