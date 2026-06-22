@@ -1,7 +1,23 @@
 import { login } from './api/auth';
 import { sendPosts, handlePostResult, getState } from './api/jobs';
+import { sendPost } from './api/jobs_v2';
 
 console.log("Extension loaded!");
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: 'reevaluate',
+    title: 'Reevaluar',
+    contexts: ['all'],
+    documentUrlPatterns: ['*://*.linkedin.com/*'],
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'reevaluate' && tab?.id) {
+    chrome.tabs.sendMessage(tab.id, { type: 'REEVALUATE' }).catch(() => {});
+  }
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("Message received:", message);
@@ -30,6 +46,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "POPUP_OPEN") {
-    sendResponse(getState());
+    getState().then(state => sendResponse(state));
+    return true;
+  }
+
+  if (message.type === "SEND_POST_V2") {
+    sendPost(message.posts)
+      .then(() => sendResponse({ success: true }))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
+  if (message.type === "REEVALUATE_POST") {
+    console.log("[REEVALUATE_POST]", message.post);
   }
 });
